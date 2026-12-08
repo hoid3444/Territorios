@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#111827" />
   <title>Gestor de Territorios, Cuadras y Registro</title>
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -14,61 +15,93 @@
       margin: 0;
       padding: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
-    body {
-      display: flex;
-      height: 100vh;
+    html, body {
+      height: 100%;
+      width: 100%;
       overflow: hidden;
       background: #111827;
       color: #f9fafb;
     }
+    body {
+      display: flex;
+      flex-direction: row;
+    }
+
+    /* Panel lateral / Drawer móvil */
     #sidebar {
       width: 390px;
+      max-width: 100vw;
+      height: 100%;
       background: #1f2937;
       border-right: 1px solid #374151;
       display: flex;
       flex-direction: column;
-      z-index: 1000;
+      z-index: 1050;
       transition: transform 0.25s ease;
     }
     #sidebar-header {
-      padding: 14px 16px;
+      padding: 12px 14px;
       background: #111827;
       border-bottom: 1px solid #374151;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
     #sidebar-header h1 {
-      font-size: 1.05rem;
+      font-size: 1rem;
       font-weight: 700;
       color: #f3f4f6;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
     }
     .mode-badge {
       font-size: 0.72rem;
-      padding: 4px 9px;
+      padding: 5px 10px;
       border-radius: 999px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
     }
     .mode-admin { background: #2563eb; color: #fff; }
     .mode-view { background: #059669; color: #fff; }
+
+    #close-sidebar-btn {
+      display: none;
+      background: #374151;
+      color: #f9fafb;
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      line-height: 1;
+    }
 
     /* Pestañas principales del panel */
     .tabs {
       display: flex;
       background: #111827;
       border-bottom: 1px solid #374151;
+      flex-shrink: 0;
     }
     .tab-btn {
       flex: 1;
-      padding: 10px 8px;
+      padding: 11px 8px;
       background: transparent;
       color: #9ca3af;
       border-radius: 0;
       border-bottom: 2px solid transparent;
       font-size: 0.85rem;
       font-weight: 600;
+      min-height: 42px;
     }
     .tab-btn.active {
       color: #60a5fa;
@@ -77,17 +110,19 @@
     }
 
     #sidebar-content {
-      padding: 14px;
+      padding: 12px;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
+      padding-bottom: 84px;
     }
     .tab-pane {
       display: none;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
     .tab-pane.active {
       display: flex;
@@ -95,11 +130,11 @@
     .card {
       background: #111827;
       border: 1px solid #374151;
-      border-radius: 8px;
+      border-radius: 10px;
       padding: 12px;
     }
     .card h2 {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: #9ca3af;
@@ -109,75 +144,83 @@
       display: flex;
       gap: 8px;
       margin-bottom: 8px;
+      align-items: center;
     }
     .form-group {
       display: flex;
       flex-direction: column;
       gap: 4px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
     .form-group label {
-      font-size: 0.76rem;
+      font-size: 0.78rem;
       color: #d1d5db;
       font-weight: 600;
     }
     input[type="text"], input[type="date"], select {
       width: 100%;
-      padding: 8px 10px;
-      border-radius: 6px;
+      padding: 10px 11px;
+      border-radius: 8px;
       border: 1px solid #4b5563;
       background: #1f2937;
       color: #f9fafb;
-      font-size: 0.88rem;
+      font-size: 0.95rem;
+      min-height: 40px;
     }
     input[type="color"] {
-      width: 44px;
-      height: 36px;
+      width: 46px;
+      height: 40px;
       border: none;
-      border-radius: 6px;
+      border-radius: 8px;
       background: transparent;
       cursor: pointer;
+      flex-shrink: 0;
     }
     .checkbox-row {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       padding: 6px 0;
-      font-size: 0.88rem;
+      font-size: 0.9rem;
       cursor: pointer;
+      min-height: 36px;
     }
     .checkbox-row input[type="checkbox"] {
-      width: 16px;
-      height: 16px;
+      width: 18px;
+      height: 18px;
       accent-color: #10b981;
       cursor: pointer;
+      flex-shrink: 0;
     }
     button {
-      padding: 8px 12px;
-      border-radius: 6px;
+      padding: 9px 12px;
+      border-radius: 8px;
       border: none;
       font-weight: 600;
-      font-size: 0.85rem;
+      font-size: 0.86rem;
       cursor: pointer;
-      transition: opacity 0.15s;
+      transition: opacity 0.15s, transform 0.1s;
+      min-height: 38px;
     }
-    button:hover { opacity: 0.9; }
+    button:active { transform: scale(0.98); }
+    button:hover { opacity: 0.92; }
     .btn-primary { background: #2563eb; color: #fff; }
     .btn-success { background: #059669; color: #fff; }
     .btn-secondary { background: #374151; color: #e5e7eb; }
     .btn-danger { background: #dc2626; color: #fff; }
-    .btn-sm { padding: 4px 8px; font-size: 0.76rem; }
+    .btn-sm { padding: 6px 9px; font-size: 0.78rem; min-height: 32px; }
 
     .territory-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 10px;
-      border-radius: 6px;
+      padding: 10px;
+      border-radius: 8px;
       background: #1f2937;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
       border-left: 5px solid #3b82f6;
       cursor: pointer;
+      gap: 8px;
     }
     .territory-item.active {
       outline: 2px solid #60a5fa;
@@ -186,21 +229,22 @@
     .territory-item.completed-terr {
       background: repeating-linear-gradient(
         -45deg,
-        rgba(17, 24, 39, 0.75),
-        rgba(17, 24, 39, 0.75) 8px,
-        rgba(255, 255, 255, 0.10) 8px,
-        rgba(255, 255, 255, 0.10) 14px
+        rgba(17, 24, 39, 0.78),
+        rgba(17, 24, 39, 0.78) 8px,
+        rgba(255, 255, 255, 0.11) 8px,
+        rgba(255, 255, 255, 0.11) 14px
       );
-      opacity: 0.9;
+      opacity: 0.92;
     }
     .territory-info {
       display: flex;
       flex-direction: column;
       gap: 2px;
+      min-width: 0;
     }
     .territory-title {
       font-weight: 700;
-      font-size: 0.92rem;
+      font-size: 0.94rem;
       display: flex;
       align-items: center;
       gap: 6px;
@@ -208,48 +252,50 @@
     }
     .terr-done-badge {
       font-size: 0.68rem;
-      padding: 1px 6px;
+      padding: 2px 6px;
       border-radius: 4px;
       background: rgba(0, 0, 0, 0.45);
       color: #e5e7eb;
       border: 1px solid rgba(255, 255, 255, 0.25);
     }
     .territory-sub {
-      font-size: 0.76rem;
+      font-size: 0.78rem;
       color: #d1d5db;
     }
     .territory-actions {
       display: flex;
-      gap: 5px;
+      gap: 6px;
       align-items: center;
+      flex-shrink: 0;
     }
 
     .block-list {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
       margin-top: 8px;
     }
     .block-chip {
-      padding: 4px 9px;
-      border-radius: 6px;
-      font-size: 0.8rem;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 0.84rem;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
       gap: 6px;
       border: 1px solid rgba(255,255,255,0.25);
       cursor: pointer;
+      min-height: 34px;
     }
     .block-chip.done {
       text-decoration: line-through;
-      opacity: 0.85;
+      opacity: 0.88;
       background-image: repeating-linear-gradient(
         -45deg,
-        rgba(0, 0, 0, 0.35),
-        rgba(0, 0, 0, 0.35) 5px,
-        rgba(255, 255, 255, 0.16) 5px,
-        rgba(255, 255, 255, 0.16) 9px
+        rgba(0, 0, 0, 0.38),
+        rgba(0, 0, 0, 0.38) 5px,
+        rgba(255, 255, 255, 0.17) 5px,
+        rgba(255, 255, 255, 0.17) 9px
       ) !important;
     }
 
@@ -258,8 +304,8 @@
       background: #1f2937;
       border: 1px solid #374151;
       border-left: 4px solid #10b981;
-      border-radius: 6px;
-      padding: 9px 10px;
+      border-radius: 8px;
+      padding: 10px;
       margin-bottom: 8px;
       display: flex;
       justify-content: space-between;
@@ -273,11 +319,12 @@
       display: flex;
       flex-direction: column;
       gap: 3px;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
+      min-width: 0;
     }
     .log-header {
       font-weight: 700;
-      font-size: 0.88rem;
+      font-size: 0.9rem;
       color: #f9fafb;
       display: flex;
       align-items: center;
@@ -285,21 +332,25 @@
       flex-wrap: wrap;
     }
     .status-pill {
-      font-size: 0.7rem;
-      padding: 2px 6px;
-      border-radius: 4px;
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 5px;
       font-weight: 700;
     }
     .status-done { background: #065f46; color: #6ee7b7; }
     .status-pending { background: #78350f; color: #fcd34d; }
     .log-meta {
       color: #d1d5db;
-      font-size: 0.79rem;
+      font-size: 0.8rem;
+      word-break: break-word;
     }
 
+    /* Contenedor del mapa */
     #map-container {
       flex: 1;
       position: relative;
+      height: 100%;
+      width: 100%;
     }
     #map {
       width: 100%;
@@ -310,7 +361,7 @@
       color: #fff;
       border: 1px solid rgba(255,255,255,0.45);
       border-radius: 4px;
-      padding: 1px 5px;
+      padding: 2px 6px;
       font-weight: 800;
       font-size: 12px;
       white-space: nowrap;
@@ -320,53 +371,109 @@
       position: absolute;
       top: 12px;
       right: 12px;
-      z-index: 1000;
+      z-index: 900;
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
     }
-    #mobile-toggle {
+
+    /* Barra flotante inferior para teléfono */
+    #mobile-bottom-bar {
       display: none;
-      position: absolute;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 1100;
-      background: #111827;
-      color: #fff;
-      border: 1px solid #4b5563;
-      padding: 10px 18px;
-      border-radius: 999px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      position: fixed;
+      bottom: 14px;
+      left: 12px;
+      right: 12px;
+      z-index: 1000;
+      gap: 8px;
+      justify-content: center;
+      pointer-events: none;
     }
+    #mobile-bottom-bar button {
+      pointer-events: auto;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 11px 14px;
+      font-size: 0.86rem;
+      border-radius: 999px;
+    }
+
+    #backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 1020;
+    }
+
     .hint {
       font-size: 0.78rem;
       color: #9ca3af;
-      line-height: 1.35;
+      line-height: 1.38;
     }
+
+    /* Ajustes específicos para teléfonos y pantallas pequeñas */
     @media (max-width: 768px) {
       #sidebar {
-        position: absolute;
-        height: 100%;
-        width: 92%;
-        max-width: 390px;
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 100dvh;
+        width: min(92vw, 390px);
         transform: translateX(-100%);
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.55);
       }
       #sidebar.open {
         transform: translateX(0);
       }
-      #mobile-toggle {
+      #sidebar.open ~ #backdrop {
         display: block;
+      }
+      #close-sidebar-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #mobile-bottom-bar {
+        display: flex;
+      }
+      #floating-controls {
+        top: 10px;
+        right: 10px;
+      }
+      .leaflet-top.leaflet-left {
+        top: 52px;
+      }
+    }
+
+    /* Pantallas horizontales bajas en celular */
+    @media (max-height: 500px) and (max-width: 900px) {
+      #sidebar-header {
+        padding: 8px 12px;
+      }
+      .tab-btn {
+        padding: 7px 6px;
+        min-height: 34px;
+      }
+      #mobile-bottom-bar {
+        bottom: 8px;
+      }
+      #mobile-bottom-bar button {
+        padding: 8px 12px;
+        min-height: 34px;
       }
     }
   </style>
 </head>
 <body>
 
-  <aside id="sidebar" class="open">
+  <aside id="sidebar">
     <div id="sidebar-header">
       <h1>Gestor de Territorios</h1>
-      <button id="toggleModeBtn" class="mode-badge mode-view" title="Cambiar entre modo Consulta y Administrador">Modo: Consulta</button>
+      <div class="header-actions">
+        <button id="toggleModeBtn" class="mode-badge mode-view" title="Cambiar entre modo Consulta y Administrador">Modo: Consulta</button>
+        <button id="close-sidebar-btn" title="Ver mapa">✕</button>
+      </div>
     </div>
 
     <!-- Navegación entre Mapa y Lista de Registro -->
@@ -400,7 +507,7 @@
         <div class="card" id="selectedTerritoryCard" style="display:none;">
           <h2 id="selectedTerritoryHeader">Cuadras del Territorio</h2>
           <p class="hint admin-only" style="display:none; margin-bottom:8px;">
-            Usa el ícono de polígono (pentágono) arriba a la izquierda del mapa para dibujar una cuadra y asignarle su letra (A, B, C, Ñ...).
+            Usa el ícono de polígono (pentágono) en el mapa para dibujar una cuadra y asignarle su letra (A, B, C, Ñ...).
           </p>
           <p class="hint view-only" style="margin-bottom:8px;">
             Toca una cuadra en la lista o en el mapa para marcarla como completada o pendiente (con tono más oscuro y rayado diagonal).
@@ -438,13 +545,13 @@
             <span>Marcar como completado</span>
           </label>
 
-          <button class="btn-success" style="width: 100%; margin-top: 4px;" id="addLogBtn">+ Guardar en Lista</button>
+          <button class="btn-success" style="width: 100%; margin-top: 6px;" id="addLogBtn">+ Guardar en Lista</button>
         </div>
 
         <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
             <h2 style="margin-bottom:0;">Historial Guardado</h2>
-            <select id="filterLogTerritorySelect" style="width:auto; padding:4px 8px; font-size:0.78rem;">
+            <select id="filterLogTerritorySelect" style="width:auto; min-width:105px; padding:6px 8px; font-size:0.8rem;">
               <option value="ALL">Todos</option>
             </select>
           </div>
@@ -461,7 +568,7 @@
         <p class="hint" style="margin-bottom:8px;">
           Exporta el archivo JSON con mapas, cuadras y lista de avance para enviarlo o respaldarlo.
         </p>
-        <div class="form-row">
+        <div class="form-row" style="margin-bottom:0;">
           <button class="btn-secondary" style="flex:1;" id="exportBtn">Exportar JSON</button>
           <button class="btn-secondary" style="flex:1;" id="importBtn">Importar JSON</button>
           <input type="file" id="importFileInput" accept=".json" style="display:none;" />
@@ -470,12 +577,20 @@
     </div>
   </aside>
 
+  <div id="backdrop"></div>
+
   <main id="map-container">
     <div id="floating-controls">
       <button class="btn-success" id="gpsBtn">📍 Mi ubicación</button>
     </div>
     <div id="map"></div>
-    <button id="mobile-toggle">☰ Panel</button>
+
+    <!-- Controles rápidos inferiores para uso con una mano en teléfono -->
+    <div id="mobile-bottom-bar">
+      <button class="btn-primary" id="mobileOpenMapTabBtn">🗺️ Territorios</button>
+      <button class="btn-secondary" id="mobileOpenListTabBtn">📋 Lista</button>
+      <button class="btn-success" id="mobileGpsBtn">📍 GPS</button>
+    </div>
   </main>
 
   <!-- Leaflet JS -->
@@ -486,7 +601,7 @@
   <script>
     const STORAGE_KEY = 'gestor_territorios_v3';
     const ADMIN_PIN = '1914';
-    let isAdmin = false; // Inicia en Consulta para proteger edición hasta ingresar PIN 1914
+    let isAdmin = false;
     let selectedTerritoryId = null;
     let userLocationMarker = null;
 
@@ -507,12 +622,34 @@
 
     document.getElementById('logDateInput').value = new Date().toISOString().slice(0, 10);
 
+    function isMobileViewport() {
+      return window.innerWidth <= 768;
+    }
+
+    function setSidebarOpen(open) {
+      const sidebar = document.getElementById('sidebar');
+      if (open) {
+        sidebar.classList.add('open');
+      } else {
+        sidebar.classList.remove('open');
+      }
+      setTimeout(() => map.invalidateSize(), 260);
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tabId);
+      });
+      document.querySelectorAll('.tab-pane').forEach(p => {
+        p.classList.toggle('active', p.id === tabId);
+      });
+    }
+
     function saveData() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
       renderAll();
     }
 
-    // Oscurecer color hexadecimal para estados completados
     function darkenHex(hex, factor = 0.52) {
       const clean = (hex || '#2563eb').replace('#', '');
       if (clean.length !== 6) return '#1e3a8a';
@@ -522,7 +659,6 @@
       return `rgb(${r}, ${g}, ${b})`;
     }
 
-    // Crear patrón Canvas de barras diagonales sobre tono más oscuro para Leaflet
     function createDiagonalHatchPattern(baseHex) {
       const darkColor = darkenHex(baseHex, 0.55);
       const stripeColor = 'rgba(255, 255, 255, 0.28)';
@@ -549,17 +685,10 @@
       return ctx.createPattern(canvas, 'repeat');
     }
 
-    // Navegación por pestañas
     document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById(btn.dataset.tab).classList.add('active');
-      });
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
-    // Inicializar mapa
     const map = L.map('map', {
       renderer: L.canvas({ padding: 0.5 })
     }).setView([31.8667, -116.5964], 15);
@@ -609,7 +738,6 @@
       }
     }
 
-    // Alternar modo Admin con PIN 1914
     document.getElementById('toggleModeBtn').addEventListener('click', () => {
       if (!isAdmin) {
         const pin = prompt('Ingresa la contraseña de Administrador (4 caracteres):');
@@ -626,7 +754,6 @@
       renderAll();
     });
 
-    // Crear polígono de cuadra
     map.on(L.Draw.Event.CREATED, function (e) {
       if (!isAdmin) return;
       if (!selectedTerritoryId) {
@@ -648,7 +775,6 @@
       saveData();
     });
 
-    // Editar polígonos
     map.on(L.Draw.Event.EDITED, function (e) {
       e.layers.eachLayer(function (layer) {
         const blockId = layer.options.blockId;
@@ -660,7 +786,6 @@
       saveData();
     });
 
-    // Borrar polígonos
     map.on(L.Draw.Event.DELETED, function (e) {
       const deletedIds = [];
       e.layers.eachLayer(function (layer) {
@@ -670,7 +795,6 @@
       saveData();
     });
 
-    // Crear territorio
     document.getElementById('addTerritoryBtn').addEventListener('click', () => {
       if (!isAdmin) return alert('Activa el Modo Admin con la contraseña.');
       const numInput = document.getElementById('terrNumberInput');
@@ -690,7 +814,6 @@
       saveData();
     });
 
-    // Alternar estado completado de un territorio entero
     function toggleTerritoryCompleted(terrId, e) {
       if (e) e.stopPropagation();
       const terr = appData.territories.find(t => t.id === terrId);
@@ -700,7 +823,6 @@
       }
     }
 
-    // Guardar registro en la Lista persistente
     document.getElementById('addLogBtn').addEventListener('click', () => {
       const terrId = document.getElementById('logTerritorySelect').value;
       const blockCode = document.getElementById('logBlockInput').value.trim().toUpperCase();
@@ -758,14 +880,14 @@
     document.getElementById('filterTerritorySelect').addEventListener('change', renderMap);
     document.getElementById('filterLogTerritorySelect').addEventListener('change', renderLogs);
 
-    // GPS ubicación actual
-    document.getElementById('gpsBtn').addEventListener('click', () => {
+    function locateUserOnMap() {
       if (!navigator.geolocation) {
         return alert('Tu navegador no soporta geolocalización.');
       }
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           const { latitude, longitude } = pos.coords;
+          if (isMobileViewport()) setSidebarOpen(false);
           map.setView([latitude, longitude], 17);
           if (userLocationMarker) map.removeLayer(userLocationMarker);
           userLocationMarker = L.circleMarker([latitude, longitude], {
@@ -778,9 +900,31 @@
         },
         () => alert('No se pudo obtener tu ubicación. Verifica los permisos de GPS.')
       );
+    }
+
+    document.getElementById('gpsBtn').addEventListener('click', locateUserOnMap);
+    document.getElementById('mobileGpsBtn').addEventListener('click', locateUserOnMap);
+
+    document.getElementById('mobileOpenMapTabBtn').addEventListener('click', () => {
+      switchTab('tab-map');
+      setSidebarOpen(true);
     });
 
-    // Exportar JSON
+    document.getElementById('mobileOpenListTabBtn').addEventListener('click', () => {
+      switchTab('tab-list');
+      setSidebarOpen(true);
+    });
+
+    document.getElementById('close-sidebar-btn').addEventListener('click', () => setSidebarOpen(false));
+    document.getElementById('backdrop').addEventListener('click', () => setSidebarOpen(false));
+
+    window.addEventListener('resize', () => {
+      if (!isMobileViewport()) {
+        document.getElementById('sidebar').classList.remove('open');
+      }
+      map.invalidateSize();
+    });
+
     document.getElementById('exportBtn').addEventListener('click', () => {
       const dataStr = JSON.stringify(appData, null, 2);
       const blob = new Blob([dataStr], { type: 'application/json' });
@@ -792,7 +936,6 @@
       URL.revokeObjectURL(url);
     });
 
-    // Importar JSON
     document.getElementById('importBtn').addEventListener('click', () => {
       document.getElementById('importFileInput').click();
     });
@@ -821,11 +964,6 @@
         }
       };
       reader.readAsText(file);
-    });
-
-    // Toggle sidebar móvil
-    document.getElementById('mobile-toggle').addEventListener('click', () => {
-      document.getElementById('sidebar').classList.toggle('open');
     });
 
     function toggleBlockCompleted(blockId) {
