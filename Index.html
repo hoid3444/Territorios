@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestor de Territorios, Cuadras y Registro</title>
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- Leaflet Draw CSS -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    body {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      background: #111827;
+      color: #f9fafb;
+    }
+    #sidebar {
+      width: 390px;
+      background: #1f2937;
+      border-right: 1px solid #374151;
+      display: flex;
+      flex-direction: column;
+      z-index: 1000;
+      transition: transform 0.25s ease;
+    }
+    #sidebar-header {
+      padding: 14px 16px;
+      background: #111827;
+      border-bottom: 1px solid #374151;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #sidebar-header h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #f3f4f6;
+    }
+    .mode-badge {
+      font-size: 0.72rem;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mode-admin { background: #2563eb; color: #fff; }
+    .mode-view { background: #059669; color: #fff; }
+
+    /* Pestañas principales del panel */
+    .tabs {
+      display: flex;
+      background: #111827;
+      border-bottom: 1px solid #374151;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px 8px;
+      background: transparent;
+      color: #9ca3af;
+      border-radius: 0;
+      border-bottom: 2px solid transparent;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      color: #60a5fa;
+      border-bottom-color: #3b82f6;
+      background: #1f2937;
+    }
+
+    #sidebar-content {
+      padding: 14px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .tab-pane.active {
+      display: flex;
+    }
+    .card {
+      background: #111827;
+      border: 1px solid #374151;
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .card h2 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #9ca3af;
+      margin-bottom: 10px;
+    }
+    .form-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    .form-group label {
+      font-size: 0.76rem;
+      color: #d1d5db;
+      font-weight: 600;
+    }
+    input[type="text"], input[type="date"], select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #4b5563;
+      background: #1f2937;
+      color: #f9fafb;
+      font-size: 0.88rem;
+    }
+    input[type="color"] {
+      width: 44px;
+      height: 36px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .checkbox-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #10b981;
+      cursor: pointer;
+    }
+    button {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: none;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.9; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-success { background: #059669; color: #fff; }
+    .btn-secondary { background: #374151; color: #e5e7eb; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-sm { padding: 4px 8px; font-size: 0.76rem; }
+
+    .territory-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #1f2937;
+      margin-bottom: 6px;
+      border-left: 5px solid #3b82f6;
+      cursor: pointer;
+    }
+    .territory-item.active {
+      outline: 2px solid #60a5fa;
+      background: #263244;
+    }
+    .territory-item.completed-terr {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(17, 24, 39, 0.75),
+        rgba(17, 24, 39, 0.75) 8px,
+        rgba(255, 255, 255, 0.10) 8px,
+        rgba(255, 255, 255, 0.10) 14px
+      );
+      opacity: 0.9;
+    }
+    .territory-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .territory-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .terr-done-badge {
+      font-size: 0.68rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.45);
+      color: #e5e7eb;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    .territory-sub {
+      font-size: 0.76rem;
+      color: #d1d5db;
+    }
+    .territory-actions {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .block-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .block-chip {
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid rgba(255,255,255,0.25);
+      cursor: pointer;
+    }
+    .block-chip.done {
+      text-decoration: line-through;
+      opacity: 0.85;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(0, 0, 0, 0.35),
+        rgba(0, 0, 0, 0.35) 5px,
+        rgba(255, 255, 255, 0.16) 5px,
+        rgba(255, 255, 255, 0.16) 9px
+      ) !important;
+    }
+
+    /* Lista de registros persistentes */
+    .log-item {
+      background: #1f2937;
+      border: 1px solid #374151;
+      border-left: 4px solid #10b981;
+      border-radius: 6px;
+      padding: 9px 10px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .log-item.pending {
+      border-left-color: #f59e0b;
+    }
+    .log-details {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 0.82rem;
+    }
+    .log-header {
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #f9fafb;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .status-pill {
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .status-done { background: #065f46; color: #6ee7b7; }
+    .status-pending { background: #78350f; color: #fcd34d; }
+    .log-meta {
+      color: #d1d5db;
+      font-size: 0.79rem;
+    }
+
+    #map-container {
+      flex: 1;
+      position: relative;
+    }
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+    .block-label {
+      background: rgba(17, 24, 39, 0.88);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.45);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-weight: 800;
+      font-size: 12px;
+      white-space: nowrap;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.5);
+    }
+    #floating-controls {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 1000;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    #mobile-toggle {
+      display: none;
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1100;
+      background: #111827;
+      color: #fff;
+      border: 1px solid #4b5563;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .hint {
+      font-size: 0.78rem;
+      color: #9ca3af;
+      line-height: 1.35;
+    }
+    @media (max-width: 768px) {
+      #sidebar {
+        position: absolute;
+        height: 100%;
+        width: 92%;
+        max-width: 390px;
+        transform: translateX(-100%);
+      }
+      #sidebar.open {
+        transform: translateX(0);
+      }
+      #mobile-toggle {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <aside id="sidebar" class="open">
+    <div id="sidebar-header">
+      <h1>Gestor de Territorios</h1>
+      <button id="toggleModeBtn" class="mode-badge mode-view" title="Cambiar entre modo Consulta y Administrador">Modo: Consulta</button>
+    </div>
+
+    <!-- Navegación entre Mapa y Lista de Registro -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tab-map">🗺️ Mapa y Cuadras</button>
+      <button class="tab-btn" data-tab="tab-list">📋 Lista y Avance</button>
+    </div>
+
+    <div id="sidebar-content">
+      <!-- PESTAÑA 1: MAPA Y CUADRAS -->
+      <div id="tab-map" class="tab-pane active">
+        <div class="card admin-only" style="display:none;" id="createTerritoryCard">
+          <h2>1. Crear Territorio</h2>
+          <div class="form-row">
+            <input type="text" id="terrNumberInput" placeholder="Número (ej. 21, 22, 82)" />
+            <input type="color" id="terrColorInput" value="#2563eb" title="Color del territorio" />
+          </div>
+          <button class="btn-primary" style="width: 100%;" id="addTerritoryBtn">+ Agregar Territorio</button>
+        </div>
+
+        <div class="card">
+          <h2>2. Territorios Registrados</h2>
+          <div class="form-row">
+            <select id="filterTerritorySelect">
+              <option value="ALL">Mostrar todos en el mapa</option>
+            </select>
+          </div>
+          <div id="territoriesList"></div>
+        </div>
+
+        <div class="card" id="selectedTerritoryCard" style="display:none;">
+          <h2 id="selectedTerritoryHeader">Cuadras del Territorio</h2>
+          <p class="hint admin-only" style="display:none; margin-bottom:8px;">
+            Usa el ícono de polígono (pentágono) arriba a la izquierda del mapa para dibujar una cuadra y asignarle su letra (A, B, C, Ñ...).
+          </p>
+          <p class="hint view-only" style="margin-bottom:8px;">
+            Toca una cuadra en la lista o en el mapa para marcarla como completada o pendiente (con tono más oscuro y rayado diagonal).
+          </p>
+          <div class="block-list" id="blocksList"></div>
+        </div>
+      </div>
+
+      <!-- PESTAÑA 2: LISTA PERSISTENTE DE TERRITORIOS TRABAJADOS -->
+      <div id="tab-list" class="tab-pane">
+        <div class="card">
+          <h2>Registrar Avance de Territorio</h2>
+          <div class="form-group">
+            <label for="logTerritorySelect">Territorio:</label>
+            <select id="logTerritorySelect"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="logBlockInput">Manzana / Cuadra trabajada (opcional):</label>
+            <input type="text" id="logBlockInput" placeholder="Ej. A, B, C, Ñ o Todas" />
+          </div>
+
+          <div class="form-group">
+            <label for="logPersonInput">Completado / trabajado por:</label>
+            <input type="text" id="logPersonInput" placeholder="Nombre de la persona o grupo" />
+          </div>
+
+          <div class="form-group">
+            <label for="logDateInput">Fecha:</label>
+            <input type="date" id="logDateInput" />
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="logCompletedCheck" checked />
+            <span>Marcar como completado</span>
+          </label>
+
+          <button class="btn-success" style="width: 100%; margin-top: 4px;" id="addLogBtn">+ Guardar en Lista</button>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h2 style="margin-bottom:0;">Historial Guardado</h2>
+            <select id="filterLogTerritorySelect" style="width:auto; padding:4px 8px; font-size:0.78rem;">
+              <option value="ALL">Todos</option>
+            </select>
+          </div>
+          <p class="hint" style="margin-bottom:10px;">
+            Estos registros permanecen guardados hasta que los borres manualmente.
+          </p>
+          <div id="logsListContainer"></div>
+        </div>
+      </div>
+
+      <!-- RESPALDO GENERAL (VISIBLE EN AMBAS PESTAÑAS) -->
+      <div class="card">
+        <h2>Respaldo y Compartir</h2>
+        <p class="hint" style="margin-bottom:8px;">
+          Exporta el archivo JSON con mapas, cuadras y lista de avance para enviarlo o respaldarlo.
+        </p>
+        <div class="form-row">
+          <button class="btn-secondary" style="flex:1;" id="exportBtn">Exportar JSON</button>
+          <button class="btn-secondary" style="flex:1;" id="importBtn">Importar JSON</button>
+          <input type="file" id="importFileInput" accept=".json" style="display:none;" />
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main id="map-container">
+    <div id="floating-controls">
+      <button class="btn-success" id="gpsBtn">📍 Mi ubicación</button>
+    </div>
+    <div id="map"></div>
+    <button id="mobile-toggle">☰ Panel</button>
+  </main>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Leaflet Draw JS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+
+  <script>
+    const STORAGE_KEY = 'gestor_territorios_v3';
+    const ADMIN_PIN = '1914';
+    let isAdmin = false; // Inicia en Consulta para proteger edición hasta ingresar PIN 1914
+    let selectedTerritoryId = null;
+    let userLocationMarker = null;
+
+    let appData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+      territories: [
+        { id: 't_21', number: '21', color: '#2563eb', completed: false },
+        { id: 't_22', number: '22', color: '#16a34a', completed: false },
+        { id: 't_25', number: '25', color: '#d97706', completed: false }
+      ],
+      blocks: [],
+      logs: []
+    };
+
+    if (!appData.logs) appData.logs = [];
+    appData.territories.forEach(t => {
+      if (typeof t.completed !== 'boolean') t.completed = false;
+    });
+
+    document.getElementById('logDateInput').value = new Date().toISOString().slice(0, 10);
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      renderAll();
+    }
+
+    // Oscurecer color hexadecimal para estados completados
+    function darkenHex(hex, factor = 0.52) {
+      const clean = (hex || '#2563eb').replace('#', '');
+      if (clean.length !== 6) return '#1e3a8a';
+      const r = Math.max(0, Math.floor(parseInt(clean.slice(0, 2), 16) * factor));
+      const g = Math.max(0, Math.floor(parseInt(clean.slice(2, 4), 16) * factor));
+      const b = Math.max(0, Math.floor(parseInt(clean.slice(4, 6), 16) * factor));
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    // Crear patrón Canvas de barras diagonales sobre tono más oscuro para Leaflet
+    function createDiagonalHatchPattern(baseHex) {
+      const darkColor = darkenHex(baseHex, 0.55);
+      const stripeColor = 'rgba(255, 255, 255, 0.28)';
+      const size = 14;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = darkColor;
+      ctx.fillRect(0, 0, size, size);
+
+      ctx.strokeStyle = stripeColor;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-size / 2, size / 2);
+      ctx.lineTo(size / 2, -size / 2);
+      ctx.moveTo(0, size);
+      ctx.lineTo(size, 0);
+      ctx.moveTo(size / 2, size * 1.5);
+      ctx.lineTo(size * 1.5, size / 2);
+      ctx.stroke();
+
+      return ctx.createPattern(canvas, 'repeat');
+    }
+
+    // Navegación por pestañas
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Inicializar mapa
+    const map = L.map('map', {
+      renderer: L.canvas({ padding: 0.5 })
+    }).setView([31.8667, -116.5964], 15);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 20,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    const drawnItems = new L.FeatureGroup();
+    map.addLayer(drawnItems);
+
+    const drawControl = new L.Control.Draw({
+      edit: {
+        featureGroup: drawnItems,
+        remove: true
+      },
+      draw: {
+        polygon: {
+          allowIntersection: false,
+          showArea: true
+        },
+        polyline: false,
+        rectangle: true,
+        circle: false,
+        marker: false,
+        circlemarker: false
+      }
+    });
+
+    function applyAdminUIState() {
+      const btn = document.getElementById('toggleModeBtn');
+      btn.textContent = isAdmin ? 'Modo: Admin (🔓)' : 'Modo: Consulta (🔒)';
+      btn.className = 'mode-badge ' + (isAdmin ? 'mode-admin' : 'mode-view');
+
+      document.querySelectorAll('.admin-only').forEach(el => {
+        el.style.display = isAdmin ? '' : 'none';
+      });
+      document.querySelectorAll('.view-only').forEach(el => {
+        el.style.display = isAdmin ? 'none' : '';
+      });
+
+      if (isAdmin) {
+        if (!map.hasLayer(drawControl)) map.addControl(drawControl);
+      } else {
+        map.removeControl(drawControl);
+      }
+    }
+
+    // Alternar modo Admin con PIN 1914
+    document.getElementById('toggleModeBtn').addEventListener('click', () => {
+      if (!isAdmin) {
+        const pin = prompt('Ingresa la contraseña de Administrador (4 caracteres):');
+        if (pin === null) return;
+        if (pin.trim() !== ADMIN_PIN) {
+          alert('Contraseña incorrecta.');
+          return;
+        }
+        isAdmin = true;
+      } else {
+        isAdmin = false;
+      }
+      applyAdminUIState();
+      renderAll();
+    });
+
+    // Crear polígono de cuadra
+    map.on(L.Draw.Event.CREATED, function (e) {
+      if (!isAdmin) return;
+      if (!selectedTerritoryId) {
+        alert('Primero selecciona o crea un Territorio en el panel izquierdo (ej. 21).');
+        return;
+      }
+      const terr = appData.territories.find(t => t.id === selectedTerritoryId);
+      const letter = prompt(`Letra o código de esta cuadra para el Territorio ${terr.number} (ej. A, B, C, Ñ):`);
+      if (!letter || !letter.trim()) return;
+
+      const geojson = e.layer.toGeoJSON();
+      appData.blocks.push({
+        id: 'b_' + Date.now(),
+        territoryId: selectedTerritoryId,
+        code: letter.trim().toUpperCase(),
+        completed: false,
+        geometry: geojson.geometry
+      });
+      saveData();
+    });
+
+    // Editar polígonos
+    map.on(L.Draw.Event.EDITED, function (e) {
+      e.layers.eachLayer(function (layer) {
+        const blockId = layer.options.blockId;
+        const block = appData.blocks.find(b => b.id === blockId);
+        if (block) {
+          block.geometry = layer.toGeoJSON().geometry;
+        }
+      });
+      saveData();
+    });
+
+    // Borrar polígonos
+    map.on(L.Draw.Event.DELETED, function (e) {
+      const deletedIds = [];
+      e.layers.eachLayer(function (layer) {
+        if (layer.options.blockId) deletedIds.push(layer.options.blockId);
+      });
+      appData.blocks = appData.blocks.filter(b => !deletedIds.includes(b.id));
+      saveData();
+    });
+
+    // Crear territorio
+    document.getElementById('addTerritoryBtn').addEventListener('click', () => {
+      if (!isAdmin) return alert('Activa el Modo Admin con la contraseña.');
+      const numInput = document.getElementById('terrNumberInput');
+      const colorInput = document.getElementById('terrColorInput');
+      const num = numInput.value.trim();
+      if (!num) return alert('Escribe un número o nombre de territorio.');
+
+      const newTerr = {
+        id: 't_' + Date.now(),
+        number: num,
+        color: colorInput.value,
+        completed: false
+      };
+      appData.territories.push(newTerr);
+      selectedTerritoryId = newTerr.id;
+      numInput.value = '';
+      saveData();
+    });
+
+    // Alternar estado completado de un territorio entero
+    function toggleTerritoryCompleted(terrId, e) {
+      if (e) e.stopPropagation();
+      const terr = appData.territories.find(t => t.id === terrId);
+      if (terr) {
+        terr.completed = !terr.completed;
+        saveData();
+      }
+    }
+
+    // Guardar registro en la Lista persistente
+    document.getElementById('addLogBtn').addEventListener('click', () => {
+      const terrId = document.getElementById('logTerritorySelect').value;
+      const blockCode = document.getElementById('logBlockInput').value.trim().toUpperCase();
+      const person = document.getElementById('logPersonInput').value.trim();
+      const dateVal = document.getElementById('logDateInput').value;
+      const completed = document.getElementById('logCompletedCheck').checked;
+
+      if (!terrId) return alert('Selecciona un territorio.');
+      if (!person) return alert('Escribe el nombre de quien lo completó o trabajó.');
+      if (!dateVal) return alert('Selecciona una fecha.');
+
+      const terr = appData.territories.find(t => t.id === terrId);
+
+      appData.logs.unshift({
+        id: 'log_' + Date.now(),
+        territoryId: terrId,
+        territoryNumber: terr ? terr.number : '?',
+        territoryColor: terr ? terr.color : '#3b82f6',
+        blockCode: blockCode || 'Todo el territorio',
+        person: person,
+        date: dateVal,
+        completed: completed
+      });
+
+      if (completed && terr) {
+        if (blockCode) {
+          const matchingBlock = appData.blocks.find(
+            b => b.territoryId === terrId && b.code.toUpperCase() === blockCode
+          );
+          if (matchingBlock) matchingBlock.completed = true;
+        } else {
+          terr.completed = true;
+        }
+      }
+
+      document.getElementById('logBlockInput').value = '';
+      document.getElementById('logPersonInput').value = '';
+      saveData();
+    });
+
+    function toggleLogCompleted(logId) {
+      const item = appData.logs.find(l => l.id === logId);
+      if (item) {
+        item.completed = !item.completed;
+        saveData();
+      }
+    }
+
+    function deleteLog(logId) {
+      if (!confirm('¿Borrar este registro de la lista?')) return;
+      appData.logs = appData.logs.filter(l => l.id !== logId);
+      saveData();
+    }
+
+    document.getElementById('filterTerritorySelect').addEventListener('change', renderMap);
+    document.getElementById('filterLogTerritorySelect').addEventListener('change', renderLogs);
+
+    // GPS ubicación actual
+    document.getElementById('gpsBtn').addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        return alert('Tu navegador no soporta geolocalización.');
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          map.setView([latitude, longitude], 17);
+          if (userLocationMarker) map.removeLayer(userLocationMarker);
+          userLocationMarker = L.circleMarker([latitude, longitude], {
+            radius: 8,
+            fillColor: '#3b82f6',
+            color: '#ffffff',
+            weight: 2,
+            fillOpacity: 1
+          }).addTo(map).bindPopup('Estás aquí').openPopup();
+        },
+        () => alert('No se pudo obtener tu ubicación. Verifica los permisos de GPS.')
+      );
+    });
+
+    // Exportar JSON
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const dataStr = JSON.stringify(appData, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `territorios_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Importar JSON
+    document.getElementById('importBtn').addEventListener('click', () => {
+      document.getElementById('importFileInput').click();
+    });
+
+    document.getElementById('importFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed.territories && parsed.blocks) {
+            if (!parsed.logs) parsed.logs = [];
+            parsed.territories.forEach(t => {
+              if (typeof t.completed !== 'boolean') t.completed = false;
+            });
+            appData = parsed;
+            selectedTerritoryId = appData.territories[0]?.id || null;
+            saveData();
+            alert('Datos cargados correctamente.');
+          } else {
+            alert('El archivo no tiene el formato válido.');
+          }
+        } catch {
+          alert('Error al leer el archivo JSON.');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Toggle sidebar móvil
+    document.getElementById('mobile-toggle').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('open');
+    });
+
+    function toggleBlockCompleted(blockId) {
+      const block = appData.blocks.find(b => b.id === blockId);
+      if (block) {
+        block.completed = !block.completed;
+        saveData();
+      }
+    }
+
+    function deleteTerritory(terrId, e) {
+      e.stopPropagation();
+      if (!isAdmin) return alert('Activa el Modo Admin con la contraseña.');
+      if (!confirm('¿Eliminar este territorio y todas sus cuadras del mapa?')) return;
+      appData.territories = appData.territories.filter(t => t.id !== terrId);
+      appData.blocks = appData.blocks.filter(b => b.territoryId !== terrId);
+      if (selectedTerritoryId === terrId) selectedTerritoryId = null;
+      saveData();
+    }
+
+    function renderMap() {
+      drawnItems.clearLayers();
+      const filterVal = document.getElementById('filterTerritorySelect').value;
+
+      appData.blocks.forEach(block => {
+        if (filterVal !== 'ALL' && block.territoryId !== filterVal) return;
+        const terr = appData.territories.find(t => t.id === block.territoryId);
+        if (!terr) return;
+
+        const isDone = Boolean(block.completed || terr.completed);
+        const hatchPattern = isDone ? createDiagonalHatchPattern(terr.color) : null;
+        const strokeColor = isDone ? darkenHex(terr.color, 0.45) : terr.color;
+
+        const layer = L.geoJSON(block.geometry, {
+          style: {
+            color: strokeColor,
+            weight: 3,
+            fillColor: isDone ? hatchPattern : terr.color,
+            fillOpacity: isDone ? 0.85 : 0.38
+          }
+        });
+
+        layer.eachLayer(poly => {
+          poly.options.blockId = block.id;
+          const labelText = `${terr.number}-${block.code}${isDone ? ' ✓' : ''}`;
+          poly.bindTooltip(labelText, {
+            permanent: true,
+            direction: 'center',
+            className: 'block-label'
+          });
+
+          poly.on('click', () => {
+            if (!isAdmin) {
+              toggleBlockCompleted(block.id);
+            } else {
+              selectedTerritoryId = terr.id;
+              renderAll();
+            }
+          });
+
+          drawnItems.addLayer(poly);
+        });
+      });
+    }
+
+    function renderLogs() {
+      const container = document.getElementById('logsListContainer');
+      const filterVal = document.getElementById('filterLogTerritorySelect').value;
+      container.innerHTML = '';
+
+      const filteredLogs = appData.logs.filter(
+        l => filterVal === 'ALL' || l.territoryId === filterVal
+      );
+
+      if (filteredLogs.length === 0) {
+        container.innerHTML = '<p class="hint">No hay registros guardados todavía.</p>';
+        return;
+      }
+
+      filteredLogs.forEach(log => {
+        const div = document.createElement('div');
+        div.className = 'log-item' + (log.completed ? '' : ' pending');
+        div.style.borderLeftColor = log.completed ? '#10b981' : '#f59e0b';
+
+        div.innerHTML = `
+          <div class="log-details">
+            <div class="log-header">
+              <span>Territorio ${log.territoryNumber}</span>
+              <span class="status-pill ${log.completed ? 'status-done' : 'status-pending'}" style="cursor:pointer;" onclick="toggleLogCompleted('${log.id}')" title="Clic para cambiar estado">
+                ${log.completed ? '✓ Completado' : '⏳ En proceso'}
+              </span>
+            </div>
+            <div class="log-meta"><strong>Manzana/Cuadra:</strong> ${log.blockCode}</div>
+            <div class="log-meta"><strong>Por:</strong> ${log.person}</div>
+            <div class="log-meta"><strong>Fecha:</strong> ${log.date}</div>
+          </div>
+          <button class="btn-danger btn-sm" onclick="deleteLog('${log.id}')" title="Borrar registro">🗑️</button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function renderAll() {
+      const listEl = document.getElementById('territoriesList');
+      const filterEl = document.getElementById('filterTerritorySelect');
+      const logTerrSelect = document.getElementById('logTerritorySelect');
+      const filterLogTerrSelect = document.getElementById('filterLogTerritorySelect');
+
+      const currentFilter = filterEl.value;
+      const currentLogTerr = logTerrSelect.value;
+      const currentLogFilter = filterLogTerrSelect.value;
+
+      listEl.innerHTML = '';
+      filterEl.innerHTML = '<option value="ALL">Mostrar todos en el mapa</option>';
+      logTerrSelect.innerHTML = '';
+      filterLogTerrSelect.innerHTML = '<option value="ALL">Todos</option>';
+
+      appData.territories.forEach(terr => {
+        const terrBlocks = appData.blocks.filter(b => b.territoryId === terr.id);
+        const doneCount = terrBlocks.filter(b => b.completed || terr.completed).length;
+
+        const opt1 = document.createElement('option');
+        opt1.value = terr.id;
+        opt1.textContent = `Territorio ${terr.number} (${doneCount}/${terrBlocks.length})`;
+        filterEl.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = terr.id;
+        opt2.textContent = `Territorio ${terr.number}`;
+        logTerrSelect.appendChild(opt2);
+
+        const opt3 = document.createElement('option');
+        opt3.value = terr.id;
+        opt3.textContent = `Terr. ${terr.number}`;
+        filterLogTerrSelect.appendChild(opt3);
+
+        const item = document.createElement('div');
+        item.className =
+          'territory-item' +
+          (selectedTerritoryId === terr.id ? ' active' : '') +
+          (terr.completed ? ' completed-terr' : '');
+        item.style.borderLeftColor = terr.completed ? darkenHex(terr.color, 0.5) : terr.color;
+        item.onclick = () => {
+          selectedTerritoryId = terr.id;
+          renderAll();
+        };
+
+        item.innerHTML = `
+          <div class="territory-info">
+            <span class="territory-title">
+              Territorio ${terr.number}
+              ${terr.completed ? '<span class="terr-done-badge">✓ Hecho</span>' : ''}
+            </span>
+            <span class="territory-sub">${terrBlocks.length} cuadras (${doneCount} listas)</span>
+          </div>
+          <div class="territory-actions">
+            <button class="btn-secondary btn-sm" onclick="toggleTerritoryCompleted('${terr.id}', event)" title="Marcar territorio completo o pendiente">
+              ${terr.completed ? '↩' : '✓'}
+            </button>
+            ${isAdmin ? `<button class="btn-danger btn-sm" onclick="deleteTerritory('${terr.id}', event)" title="Eliminar territorio">✕</button>` : ''}
+          </div>
+        `;
+        listEl.appendChild(item);
+      });
+
+      if ([...filterEl.options].some(o => o.value === currentFilter)) filterEl.value = currentFilter;
+      if ([...logTerrSelect.options].some(o => o.value === currentLogTerr)) logTerrSelect.value = currentLogTerr;
+      if ([...filterLogTerrSelect.options].some(o => o.value === currentLogFilter)) filterLogTerrSelect.value = currentLogFilter;
+
+      const selCard = document.getElementById('selectedTerritoryCard');
+      const selHeader = document.getElementById('selectedTerritoryHeader');
+      const blocksListEl = document.getElementById('blocksList');
+
+      const selTerr = appData.territories.find(t => t.id === selectedTerritoryId);
+      if (selTerr) {
+        selCard.style.display = 'block';
+        selHeader.textContent = `Territorio ${selTerr.number} — Cuadras`;
+        blocksListEl.innerHTML = '';
+
+        const blocks = appData.blocks
+          .filter(b => b.territoryId === selTerr.id)
+          .sort((a, b) => a.code.localeCompare(b.code, 'es'));
+
+        if (blocks.length === 0) {
+          blocksListEl.innerHTML = '<span class="hint">Aún no hay cuadras dibujadas.</span>';
+        } else {
+          blocks.forEach(b => {
+            const isBlockDone = Boolean(b.completed || selTerr.completed);
+            const chip = document.createElement('span');
+            chip.className = 'block-chip' + (isBlockDone ? ' done' : '');
+            chip.style.backgroundColor = isBlockDone ? darkenHex(selTerr.color, 0.45) : selTerr.color + '44';
+            chip.style.borderColor = isBlockDone ? darkenHex(selTerr.color, 0.3) : selTerr.color;
+            chip.textContent = `${selTerr.number}-${b.code} ${isBlockDone ? '✓' : ''}`;
+            chip.title = 'Clic para marcar como completada / pendiente';
+            chip.onclick = () => toggleBlockCompleted(b.id);
+            blocksListEl.appendChild(chip);
+          });
+        }
+      } else {
+        selCard.style.display = 'none';
+      }
+
+      renderMap();
+      renderLogs();
+    }
+
+    applyAdminUIState();
+    renderAll();
+  </script>
+</body>
+</html>
